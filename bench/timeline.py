@@ -14,7 +14,7 @@ from .report import rows
 INK, RULE = "#222222", "#bdbdbd"
 # checked for colour blindness in this order
 COLORS = {"STT": "#7a5195", "Prefill": "#e08a1e", "Decode": "#2f6fa7", "TTS": "#3a9a6b"}
-QUEUE, TOOL = "Queue", "Tool call"
+QUEUE, TOOL = "Waiting for a slot", "Tool call"
 
 
 def waits(paths):
@@ -64,7 +64,7 @@ def draw(panels, begin, seconds, path):
     fig, axes = plt.subplots(len(panels), 1, figsize=(7.0, height), sharex=True, squeeze=False, height_ratios=users)
     look = {
         TOOL: {"facecolor": "#e4e4e4"},
-        QUEUE: {"facecolor": "white", "edgecolor": "#8a8a8a", "hatch": "//////", "linewidth": 0},
+        QUEUE: {"facecolor": "#f6dedb", "edgecolor": "#b5524a", "hatch": "//////", "linewidth": 0},
         **{k: {"facecolor": v} for k, v in COLORS.items()},
     }
     for n, (ax, (title, part), count) in enumerate(zip(axes[:, 0], panels, users, strict=True)):

@@ -9,7 +9,7 @@ The workload is an agent that manages a simulated smart building: 100 requests, 
 
 ![What each user's request is doing over time](docs/timeline.svg)
 
-*40 seconds of three runs, one row per user. A request is speech recognition (STT), then many short LLM calls with tool calls in between, then speech output (TTS). A vertical line marks its end, and the user's next request follows at once. White gaps are the harness grading a request and loading the next one. Qwen4-35B-A3B on one RTX 5090.*
+*40 seconds of three runs, one row per user. A request is speech recognition (STT), then many short LLM calls with tool calls in between, then speech output (TTS). A vertical line marks its end, and the user's next request follows at once. In (b) the server works on 4 calls at a time, so the calls of the other users wait (red hatching). White gaps are the harness grading a request and loading the next one. Qwen4-35B-A3B on one RTX 5090.*
 
 ## Quick start
 
@@ -140,3 +140,5 @@ More numbers, the exact server settings and an experiment with reduced attention
 | `bench/` | running, load, measuring, comparing, drawing |
 | `checks/` | self-checks that need no model |
 | `docs/` | [usage](docs/usage.md), [results](docs/results.md) |
+
+MIT License, see [LICENSE](LICENSE).

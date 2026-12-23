@@ -208,7 +208,7 @@ class Repeats(unittest.TestCase):
             (Path(d) / "tasks.jsonl").write_text(json.dumps(task))
             (Path(d) / "calls.jsonl").write_text(json.dumps({"user": 0, "id": "x", "sent": 1.5, "ttft": 1.0, "seconds": 3.0}))
             parts = {k: (b, round(s, 6)) for _, k, b, s in timeline.spans(d, {"x": 0.75})}
-        self.assertEqual(parts, {"Tool call": (1.0, 5.0), "STT": (1.0, 0.5), "Queue": (1.5, 0.75), "Prefill": (2.25, 0.25), "Decode": (2.5, 2.0), "TTS": (5.5, 0.5)})
+        self.assertEqual(parts, {"Tool call": (1.0, 5.0), "STT": (1.0, 0.5), "Waiting for a slot": (1.5, 0.75), "Prefill": (2.25, 0.25), "Decode": (2.5, 2.0), "TTS": (5.5, 0.5)})
 
 
 if __name__ == "__main__":
