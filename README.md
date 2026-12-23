@@ -5,11 +5,33 @@ A benchmark for serving LLM agents. It answers two questions about a serving set
 - **How fast is it?** Requests per second with N users who keep the server busy.
 - **Is the agent still right?** Every request is graded by the state it leaves behind, so you see when an optimization (sparse attention, KV cache quantization, ...) costs accuracy.
 
-The workload is an agent that manages a simulated smart building: 100 requests, 79 functions, about 15 LLM calls per request. The agent writes short JavaScript programs that call the functions, looks at the results and continues until the work is done. No real devices, no LLM judge.
+The workload is an agent that manages a simulated smart building. The agent writes short JavaScript programs that call the functions, looks at the results and continues until the work is done. No real devices, no LLM judge.
 
 ![What each user's request is doing over time](docs/timeline.svg)
 
-*Seconds 20 to 60 of three runs, one row per user. A request is speech recognition (STT), then many short LLM calls with tool calls in between, then speech output (TTS). A vertical line marks its end, and the user's next request follows at once. In (b) the server works on 4 calls at a time, so the calls of the other users wait (red hatching). White gaps are the harness grading a request and loading the next one. Qwen4-35B-A3B on one RTX 5090.*
+*Seconds 20 to 60 of three runs, one row per user. A request is speech recognition (STT), then many short LLM calls (prefill and decode), then speech output (TTS). A vertical line marks its end, and the user's next request follows at once. Grey is time without the model: a tool call, or in (b) mostly waiting, because the server works on 4 calls at a time. Qwen4-35B-A3B on one RTX 5090.*
+
+## Workload
+
+| | |
+|---|---|
+| **Domain** | A smart home and office building: residents, staff and visitors, rooms, devices |
+| **Services** | 24 with 79 functions: lights, blinds, climate, ventilation, sensors, locks, energy, water, schedules, scenes, bookings, visits, parking, maintenance, messages, handbook, ... |
+| **Requests** | 100 single requests, or 12 conversations of 8 requests ([sessions](docs/usage.md#sessions)) |
+| **Work per request** | about 15 LLM calls and 3,000 output tokens. The median prompt has 5,500 tokens |
+
+| Type | `--type` | Level 1 | Level 2 | Level 3 | Total | Example |
+|---|---|---|---|---|---|---|
+| Answer a question | `question` | 13 | 3 | – | 16 | Which device on the second floor used the most energy this month? |
+| Control devices | `control` | 3 | 8 | – | 11 | Dim every light on the second floor that is brighter than 60% to 60%. |
+| Change schedules and scenes | `automation` | 3 | 3 | 6 | 12 | Turn off each outdoor light at 23:30 every day, unless a schedule does so already. |
+| Tell the right people | `notice` | – | 7 | 3 | 10 | Warn every resident with an open window that it will rain soon. |
+| Do what people texted | `wishes` | – | 9 | 3 | 12 | Set each room to the temperature its resident asked for. |
+| Follow a handbook or note | `procedure` | – | 3 | 27 | 30 | Do what the handbook says about water leaks in every wet room. |
+| Use facts the user mentioned | `memory` | – | 9 | – | 9 | Change the lights on the first floor to my evening setting. |
+| **Total** | | **19** | **42** | **39** | **100** | |
+
+The level is the number of different functions a correct solution needs: up to 4, 5 to 7, 8 or more. In our runs Qwen4-35B-A3B got 100%, 96% and 90% of them right.
 
 ## Quick start
 
@@ -52,9 +74,16 @@ Every user sends a request, waits until it is completely done and sends the next
 | Batch size | a setting of your server, e.g. `--max-num-seqs` in vLLM |
 | Speech recognition and output on the same GPU | `--speech` (or `--speech 1.5` for models of 1.5 billion weights, default 1.0) |
 | Another program on the GPU | `--background 30` adds work that takes 30% of the time on a free GPU, `--background-memory` holds MiB of memory |
-| Which tasks | `--type`, `--level`, `--short`, `--task`, `--limit` |
+| Which tasks | `--type`, `--level`, `--short`, `--task`, `--limit`, see below |
 
 `--speech` and `--background` need `--gpu` (index or UUID of the server's GPU) and Docker with the NVIDIA runtime. They run in an image with PyTorch, which you can choose with the variable `BENCH_IMAGE`.
+
+**Run only some types or levels** with the names from the table above. They can be combined. `score.json` in the folder of each run has the accuracy of every type and level:
+
+```bash
+.venv/bin/python -m bench.qps ... --type control                       # 11 tasks
+.venv/bin/python -m bench.qps ... --type procedure wishes --level 3    # 30 tasks
+```
 
 **Speech is load only.** STT and TTS are BF16 transformers with random weights that do a fixed amount of work: STT in proportion to the length of the request, TTS always for 10 seconds of speech. The agent gets the exact text of the request, so speech can never change the accuracy. [Details](docs/usage.md#speech)
 
@@ -97,25 +126,11 @@ Even at temperature 0, two runs differ: numeric noise flips a token now and then
 | 3 | 6 points | 4 | 3 |
 | 5 | 5 points | 3 | 2 |
 
-## Tasks
+## Tasks and grading
 
-| Type | `--type` | Tasks | Example |
-|---|---|---|---|
-| Answer a question | `question` | 16 | What is the name of the device on the second floor that used the most energy this month? |
-| Control devices | `control` | 11 | Lower the brightness to 60% for every light on the second floor that is turned on and brighter than 60%. |
-| Change schedules and scenes | `automation` | 12 | For each outdoor light that has no enabled schedule to turn it off, create one at 23:30 every day. |
-| Tell the right people | `notice` | 10 | Tell every resident with an open window that it will rain soon, only once each. |
-| Do what people texted | `wishes` | 12 | Set each room to the temperature its resident asked for in a text message. |
-| Follow a handbook or note | `procedure` | 30 | Follow the handbook page "Water Leak" for every room where a leak detector is wet. |
-| Use facts the user mentioned | `memory` | 9 | Change the lights on the first floor to my evening setting. |
-
-The 100 tasks are 36 kinds, most with three variants that differ in people, rooms, dates and numbers. In a `memory` task the facts stand at the start of the same prompt. Only in sessions were they said several requests earlier. All requests with their correct results: [iot/TASKS.md](iot/TASKS.md).
-
-The level is the number of different functions the reference solution uses: level 1 up to 4 (19 tasks), level 2 five to seven (42), level 3 eight or more (39). In our runs Qwen4-35B-A3B got 100%, 96% and 90% of the requests of these levels right.
+The 100 tasks are 36 kinds, most with three variants that differ in people, rooms, dates and numbers. The examples above are shortened. All requests with their correct results: [iot/TASKS.md](iot/TASKS.md). In a `memory` task the facts stand at the start of the same prompt. Only in sessions were they said several requests earlier.
 
 **Grading** follows [AppWorld](https://github.com/StonyBrookNLP/appworld): the building must end up with every required change and no other change, and a question needs the exact answer. How the agent gets there does not matter. There is no partial credit, and what the agent tells the user at the end is not graded. Of 1,835 deliberately broken solutions, none passes.
-
-There is also a session mode, 12 conversations of 8 requests in the same building, for long contexts: [docs/usage.md](docs/usage.md#sessions).
 
 ## Reference results
 

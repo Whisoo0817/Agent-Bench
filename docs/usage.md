@@ -12,9 +12,9 @@
 | Single tasks | `--task guest_codes_1` |
 | First N | `--limit 10` |
 
-Only the chosen tasks count, and the choice is stored in `score.json`. Options of the agent: `--steps` (JS calls per request), `--error-streak`, `--result-chars` (longest tool result, sets how fast the context grows), `--max-tokens`, `--no-thinking`.
+Options can be combined. Only the chosen tasks count. `score.json` in the folder of a run has the choice and the accuracy of every type and level. Options of the agent: `--steps` (JS calls per request), `--error-streak`, `--result-chars` (longest tool result, sets how fast the context grows), `--max-tokens`, `--no-thinking`.
 
-`--turn-marker user` writes the turn number into the user message instead of the system prompt. The default, `system`, is what JOI Agent does. It changes the start of the prompt with every new request of a conversation, so the server cannot reuse its prefix cache. For single requests it makes no difference.
+The turn number stands in the user message. `--turn-marker system` puts it into the system prompt, as JOI Agent did before. That changes the start of the prompt with every new request of a conversation, so the server cannot reuse its prefix cache. For single requests it makes no difference to the cache.
 
 ## Accuracy only
 
@@ -57,7 +57,7 @@ Eight requests in one conversation and one building, 12 sessions, 96 requests. P
 .venv/bin/python -m bench.timeline runs/a/u4-r1 "4 users" runs/b/u8-r1 "8 users" --out timeline.svg
 ```
 
-A client cannot tell waiting in the server's queue from prefill, so both appear as prefill. With `--log`, the request log of Ninfer, they are separate. `--begin` and `--seconds` choose the part to show.
+A client cannot tell waiting in the server's queue from prefill, so both appear as prefill. With `--log`, the request log of Ninfer, waiting is separate. It is drawn in grey, like tool calls. `--begin` and `--seconds` choose the part to show.
 
 ## Replay
 

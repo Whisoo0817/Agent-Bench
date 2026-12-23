@@ -200,8 +200,8 @@ def parser():
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--steps", type=int, default=50, help="JS calls per task")
     p.add_argument("--error-streak", type=int, default=10, help="JS errors in a row that end a task")
-    p.add_argument("--turn-marker", choices=("system", "user"), default="system",
-                   help="where the agent writes the turn number. system is what JOI Agent does")
+    p.add_argument("--turn-marker", choices=("system", "user"), default="user",
+                   help="where the turn number stands: in the user message, or in the system prompt, which voids the prefix cache at every new turn")
     p.add_argument("--max-tokens", type=int, default=8192)
     p.add_argument("--result-chars", type=int, default=10000, help="longest JS result")
     p.add_argument("--thinking", action=argparse.BooleanOptionalAction, default=True)

@@ -14,7 +14,7 @@ from .report import rows
 INK, RULE = "#222222", "#bdbdbd"
 # checked for colour blindness in this order
 COLORS = {"STT": "#7a5195", "Prefill": "#e08a1e", "Decode": "#2f6fa7", "TTS": "#3a9a6b"}
-QUEUE, TOOL = "Waiting for a slot", "Tool call"
+QUEUE, TOOL = "Waiting for a slot", "Tool call"  # both plain grey and not in the legend
 
 
 def waits(paths):
@@ -56,22 +56,21 @@ def draw(panels, begin, seconds, path):
     plt.rcParams.update({
         "font.family": "serif", "font.serif": ["Nimbus Roman", "Times New Roman", "Liberation Serif", "DejaVu Serif"],
         "font.size": 9, "axes.linewidth": 0.6, "axes.edgecolor": INK, "text.color": INK, "axes.labelcolor": INK,
-        "xtick.color": INK, "ytick.color": INK, "xtick.major.width": 0.6, "hatch.linewidth": 0.5, "svg.fonttype": "path",
+        "xtick.color": INK, "ytick.color": INK, "xtick.major.width": 0.6, "svg.fonttype": "path",
         "svg.hashsalt": "timeline",
     })
     users = [1 + max(s[0] for s in p) for _, p in panels]
     height = 0.17 * sum(users) + 0.36 * len(panels) + 0.55
     fig, axes = plt.subplots(len(panels), 1, figsize=(7.0, height), sharex=True, squeeze=False, height_ratios=users)
     look = {
-        TOOL: {"facecolor": "#e4e4e4"},
-        QUEUE: {"facecolor": "#f6dedb", "edgecolor": "#b5524a", "hatch": "//////", "linewidth": 0},
+        **{k: {"facecolor": "#e4e4e4"} for k in (TOOL, QUEUE)},
         **{k: {"facecolor": v} for k, v in COLORS.items()},
     }
     for n, (ax, (title, part), count) in enumerate(zip(axes[:, 0], panels, users, strict=True)):
         for kind, style in look.items():
             for user in range(count):
                 bars = [(b, s) for u, k, b, s in part if (u, k) == (user, kind) and s > 0 and b < begin + seconds and b + s > begin]
-                ax.broken_barh(bars, (user - 0.36, 0.72), linewidth=style.get("linewidth", 0), **{k: v for k, v in style.items() if k != "linewidth"})
+                ax.broken_barh(bars, (user - 0.36, 0.72), linewidth=0, **style)
         for user, kind, b, s in part:  # where one request ends and the next begins
             if kind == TOOL and begin < b + s < begin + seconds:
                 ax.plot([b + s] * 2, [user - 0.46, user + 0.46], color=INK, linewidth=0.9, solid_capstyle="butt")
@@ -82,9 +81,8 @@ def draw(panels, begin, seconds, path):
         for side in ("top", "right"):
             ax.spines[side].set_visible(False)
     axes[-1, 0].set_xlabel("Time (s)", labelpad=2)
-    order = ["STT", QUEUE, "Prefill", "Decode", TOOL, "TTS"]
     seen = {k for _, p in panels for _, k, _, s in p if s > 0}
-    names = [k for k in order if k in seen]
+    names = [k for k in COLORS if k in seen]
     fig.legend(
         [Patch(**look[k]) for k in names], names, loc="upper center", ncols=len(names), frameon=False,
         fontsize=8.5, handlelength=1.5, handleheight=0.8, columnspacing=1.5, handletextpad=0.5, borderaxespad=0.1,
