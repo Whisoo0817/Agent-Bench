@@ -293,6 +293,8 @@ class visitor_arrival:
         guests = db.find("people", role="guest")
         rng.shuffle(guests)
         times = rng.sample(range(16, 40), 9)
+        if v == 0:  # visits of today are still to come
+            times = [30 + sorted(times).index(t) for t in times]
         for i, g in enumerate(guests):
             day = v if i < 6 or i in (7, 8) else v + rng.choice([-1, 3])
             status = {7: "cancelled", 8: "requested"}.get(i, "confirmed")
@@ -363,7 +365,7 @@ class leak_response:
         page(db, "Water Leak", "\n".join([
             "1. Close the valve that supplies the room.",
             "2. In the room with the leak, turn off every device that is on, except the lights. The ventilation keeps running.",
-            '3. Create an urgent ticket for the room with the title "Leak in ROOM", for example "Leak in Office", and assign it to the plumber. If there is already an open ticket with this title, do not create another one.',
+            '3. Create an urgent ticket for the room with the title "Leak in ROOM", for example "Leak in Office", and assign it to the plumber. If there is already an open ticket with this title, leave it as it is and do not create another one.',
             f'4. Send every resident whose room is supplied by a valve you closed the message "{message}", also when their own room is dry.',
         ]), 140)
         group = rng.choice([v for v in facility.VALVES.values() if v[0].startswith("Room ")])
@@ -476,7 +478,7 @@ class filter_service:
             *(f"- {m}: {h} hours" for m, h in life.items()),
             "Change the filters that are due, starting with the unit that is the most hours over the lifetime of its model.",
             "For each change, take one filter of the right type out of the inventory and record the new filter for the unit.",
-            'If no filter of that type is left, set the unit to level 1 instead and create a ticket for its room with high priority and the title "Filter missing". The ticket needs no assignee.',
+            'If no filter of that type is left, set the unit to level 1 instead and create a ticket for its room with high priority and the title "Filter missing". Leave the assignee of this ticket empty.',
         ]), 77)
         db.lifetimes = life
         units = list(db.tables["units"].values())
@@ -702,7 +704,7 @@ class move_out:
             "2. Release their parking spot.",
             "3. Cancel all their bookings that have not started yet.",
             "4. Delete all schedules of the devices in their room.",
-            f"5. Turn off everything in the room that is on. The blind stays as it is. Set the target temperature of the air conditioner to {warm} degrees.",
+            f"5. Turn off every device in the room that is on. The blind and the ventilation stay as they are. Set the target temperature of the air conditioner to {warm} degrees.",
             '6. Create a ticket with the title "Deep cleaning" and normal priority for the room and assign it to the cleaner.',
             'Some steps have changed since then, see the page "Moving Out: Changes".',
         ]), 210)
@@ -794,7 +796,7 @@ class agreed_bookings:
             if plan in ("counter", "refused"):
                 shift = timedelta(hours=rng.choice([2, 3]))
                 final = (a + shift, b + shift)
-                lines += [f"It is taken at that time. What about {words(*final)} on the same day?", "That is fine, thank you!" if plan == "counter" else "That is too late for me. Then let us forget it."]
+                lines += [f"I need it myself at that time. What about {words(*final)} on the same day?", "That is fine, thank you!" if plan == "counter" else "That is too late for me. Then let us forget it."]
                 final = final if plan == "counter" else None
             if plan == "later":
                 final = (a + timedelta(hours=1), b + timedelta(hours=1))
@@ -852,7 +854,7 @@ class recall_pets:
         for person in (a, b, c, d):
             cooler(db, person["room_id"])["is_on"] = True
         return {
-            "floor": floor, "floor_name": FLOOR[floor], "blinds": ["close", "close", "open"][v], "position": [0, 0, 100][v],
+            "floor": floor, "floor_name": FLOOR[floor], "blinds": ["close", "close", "completely open"][v], "position": [0, 0, 100][v],
             "listed": f"{full_name(a)}, {full_name(b)}, {full_name(away)} and {full_name(c)}", "gone": full_name(a), "came": full_name(d), "pets": [full_name(x) for x in (b, c, d)],
         }
 

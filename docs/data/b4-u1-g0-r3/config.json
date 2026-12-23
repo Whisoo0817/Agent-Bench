@@ -1,0 +1,22 @@
+{
+ "split": [
+  "iot"
+ ],
+ "short": true,
+ "model": "qwen4",
+ "isolated": false,
+ "seed": 42,
+ "steps": 80,
+ "error_streak": 10,
+ "turn_marker": "user",
+ "max_tokens": 8192,
+ "result_chars": 10000,
+ "thinking": true,
+ "server": "ninfer qwen4-35b-a3b lpf32, kv fp8, dflash2, batch 4",
+ "selection": {
+  "split": [
+   "iot"
+  ],
+  "short": true
+ }
+}

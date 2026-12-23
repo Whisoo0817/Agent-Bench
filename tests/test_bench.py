@@ -184,6 +184,10 @@ class Throughput(unittest.TestCase):
         self.assertAlmostEqual(got["requests_per_s"], 2.5 / 10)
         self.assertAlmostEqual(got["calls_per_s"], 1.5 / 10)
         self.assertAlmostEqual(got["calls_in_flight"], 1.0)
+        self.assertIsNone(got["cached_share"])  # the server did not say
+        # The request of user 0 that began at 15 is outside, so 10 is the longest.
+        self.assertEqual(got["request_s_p95"], 10)
+        self.assertAlmostEqual(sum(got["time_share"].values()), 1)
 
 
 class Gold(unittest.TestCase):
@@ -195,10 +199,10 @@ class Gold(unittest.TestCase):
 
 class Repeats(unittest.TestCase):
     def test_mean_and_interval(self):
-        rows = [{"run": f"u4-r{i}", "server": "a", "speech": 0, "background": 0, "users": 4, "requests": 10, "passed": p, "requests_per_s": q}
+        rows = [{"run": f"u4-r{i}", "server": "a", "speech": 0, "background": 0, "users": 4, "errors": 0, "setup": "x", "requests": 10, "passed": p, "requests_per_s": q}
                 for i, (p, q) in enumerate([(9, 0.3), (10, 0.4), (8, 0.5)])]
-        one, two = summary.summarise([*rows, {**rows[0], "users": 8}])
-        self.assertEqual((one["runs"], two["runs"], two["requests_per_s"]), (3, 1, {"mean": 0.3}))
+        one, two, other = summary.summarise([*rows, {**rows[0], "users": 8}, {**rows[0], "setup": "y"}, {**rows[0], "errors": 1, "requests_per_s": 9}])
+        self.assertEqual((one["runs"], two["runs"], other["runs"], two["requests_per_s"]), (3, 1, 1, {"mean": 0.3}))
         self.assertAlmostEqual(one["requests_per_s"]["half_95"], 4.303 * 0.1 / 3**0.5, 4)
         self.assertAlmostEqual(one["accuracy"]["mean"], 0.9)
 

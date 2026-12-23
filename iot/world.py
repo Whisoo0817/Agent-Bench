@@ -59,7 +59,7 @@ def plain(answer):
     """Case, spaces around, $ and thousands separators do not matter. Numbers compare as numbers."""
     if answer is None:
         return None
-    text = str(answer).strip().lower()
+    text = str(answer).strip().rstrip(".").lower()
     try:
         return round(float(text.strip("$ ").replace(",", "")), 6)
     except ValueError:

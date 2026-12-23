@@ -191,7 +191,7 @@ def score(rows):
 def parser():
     p = argparse.ArgumentParser(prog="python -m bench.live", description=__doc__)
     tasks.add_options(p)
-    p.add_argument("--url", default="http://127.0.0.1:8002/v1")
+    p.add_argument("--url", default="http://127.0.0.1:8000/v1", help="the key of the server, if any, goes into the variable OPENAI_API_KEY")
     p.add_argument("--model", required=True)
     p.add_argument("--out", required=True)
     p.add_argument("--isolated", action="store_true", help="with --split session: a new conversation for every request")
@@ -201,7 +201,7 @@ def parser():
     p.add_argument("--steps", type=int, default=50, help="JS calls per task")
     p.add_argument("--error-streak", type=int, default=10, help="JS errors in a row that end a task")
     p.add_argument("--turn-marker", choices=("system", "user"), default="system",
-                   help="where the agent writes the turn number. system is what v3.0 does")
+                   help="where the agent writes the turn number. system is what JOI Agent does")
     p.add_argument("--max-tokens", type=int, default=8192)
     p.add_argument("--result-chars", type=int, default=10000, help="longest JS result")
     p.add_argument("--thinking", action=argparse.BooleanOptionalAction, default=True)
@@ -221,8 +221,11 @@ def run(args):
     args.suite = suite(chosen[0]["split"])
     if not ((IOT / "catalog" if args.suite == "iot" else CATALOG) / "api.json").exists():
         raise SystemExit("Run python -m bench.catalog first")
+    served = client.check(args.url, args.model)
     folder = Path(args.out).resolve()
-    folder.mkdir(parents=True, exist_ok=False)
+    if folder.exists():
+        raise SystemExit(f"{folder} exists already. Choose another --out")
+    folder.mkdir(parents=True)
     args.out = str(folder)
     random.Random(args.seed).shuffle(units)
     config = {
@@ -230,7 +233,7 @@ def run(args):
         "selection": tasks.selection(args),
         "count": len(chosen),
         "conversations": len(units),
-        "models": client.models(args.url),
+        "models": served,
     }
     # CLOCK_MONOTONIC is shared by processes on Linux. Leave time to start the worlds.
     origin = time.monotonic() + (5 if args.rate else 0)

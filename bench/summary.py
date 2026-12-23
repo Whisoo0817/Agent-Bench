@@ -1,14 +1,16 @@
 """Mean and 95% confidence interval over repeated bench.qps runs.
 
-Runs with the same server text, users and load belong together, also when they are in several folders."""
+Runs with the same server text, load, model, tasks and agent options belong together, also when they
+are in several folders. Runs with errors are left out."""
 
 import argparse
 import json
+import sys
 from math import sqrt
 from pathlib import Path
 from statistics import mean, stdev
 
-SETTING = ("server", "speech", "background", "users")
+SETTING = ("server", "speech", "background", "background_memory", "users", "setup")
 # 97.5% points of Student's t for 1, 2, 3 ... degrees of freedom
 T = (12.706, 4.303, 3.182, 2.776, 2.571, 2.447, 2.365, 2.306, 2.262, 2.228, 2.201, 2.179, 2.160, 2.145, 2.131, 2.120, 2.110, 2.101, 2.093)
 
@@ -23,6 +25,9 @@ def spread(values):
 def summarise(rows):
     groups = {}
     for r in rows:
+        if r["errors"]:
+            print(f"Left out, {r['errors']} errors: {r['server']}, {r['users']} users, {r.get('run', '')}", file=sys.stderr)
+            continue
         r = {**r, "accuracy": r["passed"] / r["requests"]}
         groups.setdefault(tuple(r.get(k, 0) for k in SETTING), []).append(r)
     out = []
@@ -50,14 +55,18 @@ def text(row, key, digits):
 def main(argv=None):
     p = argparse.ArgumentParser(prog="python -m bench.summary", description=__doc__)
     p.add_argument("folders", nargs="+", help="output folders of bench.qps")
-    p.add_argument("--out", help="default: summary.json in the first folder")
+    p.add_argument("--out", help="also write the numbers as JSON")
     args = p.parse_args(argv)
-    table = summarise([r for f in args.folders for r in json.loads((Path(f) / "qps.json").read_text())])
-    Path(args.out or Path(args.folders[0]) / "summary.json").write_text(json.dumps(table, indent=1))
-    print("| server | speech | background | users | runs | requests/s | output tokens/s | request p50 (s) | TTFT p95 (s) | TPOT p50 (ms) | accuracy | errors |")
+    files = [Path(f) / "qps.json" for f in args.folders]
+    if missing := [str(f) for f in files if not f.exists()]:
+        raise SystemExit(f"Not found: {missing}. Give the --out folders of bench.qps, not the runs inside")
+    table = summarise([r for f in files for r in json.loads(f.read_text())])
+    if args.out:
+        Path(args.out).write_text(json.dumps(table, indent=1))
+    print("| server | speech | background | users | runs | requests/s | output tokens/s | request p50 (s) | TTFT p95 (s) | TPOT p50 (ms) | cached | accuracy |")
     print("|---|---|---|---|---|---|---|---|---|---|---|---|")
     for r in table:
-        cells = [text(r, k, d) for k, d in (("requests_per_s", 3), ("output_tokens_per_s", 0), ("request_s_p50", 1), ("ttft_p95", 2), ("tpot_ms_p50", 1), ("accuracy", 3), ("errors", 0))]
+        cells = [text(r, k, d) for k, d in (("requests_per_s", 3), ("output_tokens_per_s", 0), ("request_s_p50", 1), ("ttft_p95", 2), ("tpot_ms_p50", 1), ("cached_share", 2), ("accuracy", 3))]
         print("|", " | ".join(str(x) for x in (r["server"], r["speech"], f"{r['background']:g}%", r["users"], r["runs"], *cells)), "|")
     return table
 

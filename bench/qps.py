@@ -4,17 +4,19 @@ One run per number of users, on the same requests. Accuracy is graded in the sam
 The load is set by --users, by the batch size of the server and by --background, another
 program that uses the GPU. --speech adds the GPU work of
 speech recognition before and speech output after each request.
-Everything is counted only while all users are busy."""
+Rates and shares of time count only while all users are busy, latencies all that began in that time,
+accuracy every request."""
 
 import copy
 import itertools
 import json
 import subprocess
+import sys
 import threading
 import time
 from pathlib import Path
 
-from . import live, speech, summary
+from . import client, compare, live, speech, summary, tasks
 from .docker import IMAGE, docker
 from .replay import quantile
 from .report import rows
@@ -81,6 +83,9 @@ class Watch:
 
 def measure(tasks, calls, gpu=(), origin=0.0):
     """Numbers of one run. A request or call at the edge of the window counts for the part inside."""
+    broken = [t for t in tasks if "started" not in t]
+    if broken:
+        raise SystemExit(f"{len(broken)} requests failed in the benchmark itself, first {broken[0]['id']}: {broken[0]['error']}")
     start = min(t["started"] for t in tasks)
     ends = {}
     for t in tasks:
@@ -94,19 +99,22 @@ def measure(tasks, calls, gpu=(), origin=0.0):
 
     part = [inside(c["sent"], c["seconds"]) for c in good]
     use = [c["usage"] for c in good]
-    cached = [(u.get("prompt_tokens_details") or {}).get("cached_tokens") or 0 for u in use]
+    cached = [(u.get("prompt_tokens_details") or {}).get("cached_tokens") for u in use]
+    prompt = sum(u["prompt_tokens"] for u in use)
     seen = [g[1:] for g in gpu if start <= g[0] - origin <= stop]
     mean = lambda values: round(sum(values) / len(values), 1) if values else None
-    whole = sum(t["seconds"] for t in tasks)
+    within = lambda begin, seconds: seconds * inside(begin, seconds)
+    whole = sum(within(t["started"], t["seconds"]) for t in tasks)
     spent = {
-        "stt": sum(t["stt"]["seconds"] for t in tasks if "stt" in t),
-        "queue_prefill": sum(c["ttft"] for c in good),
-        "decode": sum(c["seconds"] - c["ttft"] for c in good),
-        "tts": sum(t["tts"]["seconds"] for t in tasks if "tts" in t),
+        "stt": sum(within(t["stt"]["sent"], t["stt"]["seconds"]) for t in tasks if "stt" in t),
+        "queue_prefill": sum(within(c["sent"], c["ttft"]) for c in good),
+        "decode": sum(within(c["sent"] + c["ttft"], c["seconds"] - c["ttft"]) for c in good),
+        "tts": sum(within(t["tts"]["sent"], t["tts"]["seconds"]) for t in tasks if "tts" in t),
     }
     spent["tools"] = whole - sum(spent.values())
-    voice = {f"{k}_s_p{q}": round(quantile([t[k]["seconds"] for t in tasks if k in t], q / 100), 3)
-             for k in ("stt", "tts") if any(k in t for t in tasks) for q in (50, 95)}
+    asked, sent = [t for t in tasks if t["started"] < stop], [c for c in good if c["sent"] < stop]
+    voice = {f"{k}_s_p{q}": round(quantile([t[k]["seconds"] for t in asked if k in t], q / 100), 3)
+             for k in ("stt", "tts") if any(k in t for t in asked) for q in (50, 95)}
     return {
         "users": len(ends),
         "requests": len(tasks),
@@ -114,13 +122,15 @@ def measure(tasks, calls, gpu=(), origin=0.0):
         "errors": len(calls) - len(good) + sum("error" in t for t in tasks),
         "window_s": round(span, 1),
         "requests_per_s": round(sum(inside(t["started"], t["seconds"]) for t in tasks) / span, 4),
+        "passed_per_s": round(sum(inside(t["started"], t["seconds"]) for t in tasks if t["success"]) / span, 4),
         "calls_per_s": round(sum(part) / span, 3),
         "output_tokens_per_s": round(sum(p * u["completion_tokens"] for p, u in zip(part, use, strict=True)) / span, 1),
         "calls_in_flight": round(sum(p * c["seconds"] for p, c in zip(part, good, strict=True)) / span, 2),
-        "cached_share": round(sum(cached) / sum(u["prompt_tokens"] for u in use), 3),
-        **{f"request_s_p{q}": round(quantile([t["seconds"] for t in tasks], q / 100), 2) for q in (50, 95)},
-        **{f"ttft_p{q}": round(quantile([c["ttft"] for c in good], q / 100), 3) for q in (50, 95)},
-        **{f"tpot_ms_p{q}": round(1000 * quantile([c["tpot"] for c in good if c["usage"]["completion_tokens"] > 1], q / 100), 2) for q in (50, 95)},
+        "output_tokens_per_request": round(sum(u["completion_tokens"] for u in use) / len(tasks)),
+        "cached_share": None if set(cached) == {None} else round(sum(filter(None, cached)) / prompt, 3),
+        **{f"request_s_p{q}": round(quantile([t["seconds"] for t in asked], q / 100), 2) for q in (50, 95)},
+        **{f"ttft_p{q}": round(quantile([c["ttft"] for c in sent], q / 100), 3) for q in (50, 95)},
+        **{f"tpot_ms_p{q}": round(1000 * quantile([c["tpot"] for c in sent if c["usage"]["completion_tokens"] > 1], q / 100), 2) for q in (50, 95)},
         **voice,
         "time_share": {k: round(v / whole, 3) for k, v in spent.items()},
         "gpu_percent": mean([s[0] for s in seen]),
@@ -129,12 +139,17 @@ def measure(tasks, calls, gpu=(), origin=0.0):
     }
 
 
+def setup(args):
+    """Everything besides the server text and the load that must be equal in runs that are averaged."""
+    return json.dumps({"model": args.model, "tasks": tasks.selection(args), **{k: getattr(args, k) for k in compare.AGENT if k != "split"}}, sort_keys=True)
+
+
 def parser():
     p = live.parser()
     p.prog, p.description = "python -m bench.qps", __doc__
     p.add_argument("--users", type=int, nargs="+", default=[1, 2, 4])
     p.add_argument("--repeat", type=int, default=1, help="runs of every number of users. summary.json has means and 95%% intervals")
-    p.add_argument("--before", metavar="COMMAND", help="shell command before every run, to restart the server or empty its cache")
+    p.add_argument("--before", metavar="COMMAND", help="shell command before every run, to restart the server or empty its cache. The run starts when the server answers, after at most 15 minutes")
     p.add_argument("--background", type=float, default=0, help="percent of the time another program keeps the GPU busy")
     p.add_argument("--background-memory", type=int, default=0, help="MiB of GPU memory it holds")
     p.add_argument("--speech", type=float, nargs="?", const=1.0, default=0, metavar="SIZE",
@@ -147,15 +162,27 @@ def main(argv=None):
     args = parser().parse_args(argv)
     if (args.background or args.background_memory or args.speech) and not args.gpu:
         raise SystemExit("--background and --speech need --gpu")
+    if not args.server:
+        raise SystemExit("Name the setup of your server with --server, e.g. --server 'vllm, batch 4'")
+    if args.repeat * len(args.users) > 1 and not args.before:
+        print("Note: later runs may find the prompts of earlier ones in the prefix cache. --before can restart the server or empty it", file=sys.stderr)
     if args.rate or args.agents != 1:
         raise SystemExit("Use --users. For arrivals at a fixed rate use bench.live or bench.replay")
+    count = len(tasks.units(tasks.select(args), args.isolated))
+    if count < max(args.users):
+        raise SystemExit(f"{max(args.users)} users need at least as many conversations, but only {count} are chosen")
+    if not args.before:
+        client.check(args.url, args.model)
     folder = Path(args.out)
-    folder.mkdir(parents=True, exist_ok=False)
+    if folder.exists():
+        raise SystemExit(f"{folder} exists already. Choose another --out")
+    folder.mkdir(parents=True)
     table = []
     # All numbers of users once, then all again, so a slow drift of the machine hits them alike.
     for repeat, users in itertools.product(range(1, args.repeat + 1), args.users):
         if args.before:
             subprocess.run(args.before, shell=True, check=True)
+            client.check(args.url, args.model, wait=900)
         name = f"u{users}-r{repeat}"
         one = copy.copy(args)
         one.agents, one.out = users, str(folder / name)
@@ -168,7 +195,8 @@ def main(argv=None):
             live.run(one)
             done = load.report()
         origin = json.loads((folder / name / "config.json").read_text())["origin"]
-        row = {"run": name, "server": args.server, "background": args.background, "speech": args.speech, **measure(rows(one.out, "tasks"), rows(one.out, "calls"), watch.seen, origin)}
+        row = {"run": name, "server": args.server, "background": args.background, "background_memory": args.background_memory,
+               "speech": args.speech, "setup": setup(args), **measure(rows(one.out, "tasks"), rows(one.out, "calls"), watch.seen, origin)}
         if row["users"] != users:
             raise SystemExit(f"Only {row['users']} of {users} users got a request. Choose more requests")
         if done:
@@ -176,7 +204,7 @@ def main(argv=None):
         table.append(row)
         (folder / "qps.json").write_text(json.dumps(table, indent=1))
         print(json.dumps(row), flush=True)
-    summary.main([str(folder)])
+    summary.main([str(folder), "--out", str(folder / "summary.json")])
     return table
 
 

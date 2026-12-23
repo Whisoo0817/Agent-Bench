@@ -140,21 +140,21 @@ Type question · level 1 · devices, energy
 
 **cooling_cost_1** (now 2026-05-18 14:20)
 
-> How much did the electricity for all the air conditioners on the third floor cost last month? Apply the price that was valid on each day. Give the amount in dollars, rounded to 2 decimals.
+> How much did the electricity for all the air conditioners on the third floor cost last month? Apply the price that was valid on each day. Give the total in dollars. Round only the total, to 2 decimals.
 
 Answer: **258.22**
 
 
 **cooling_cost_2** (now 2026-07-09 10:05)
 
-> How much did the electricity for all the lights on the second floor cost last month? Apply the price that was valid on each day. Give the amount in dollars, rounded to 2 decimals.
+> How much did the electricity for all the lights on the second floor cost last month? Apply the price that was valid on each day. Give the total in dollars. Round only the total, to 2 decimals.
 
 Answer: **33.56**
 
 
 **cooling_cost_3** (now 2026-09-23 16:40)
 
-> How much did the electricity for all the air conditioners on the second floor cost last month? Apply the price that was valid on each day. Give the amount in dollars, rounded to 2 decimals.
+> How much did the electricity for all the air conditioners on the second floor cost last month? Apply the price that was valid on each day. Give the total in dollars. Round only the total, to 2 decimals.
 
 Answer: **272.72**
 
@@ -1154,21 +1154,20 @@ Handbook *Visitor Arrival*:
     3. Give the car of the visitor the first free visitor spot, that is the one with the lowest number. Electric cars get the first free visitor spot with a charger. If no spot with a charger is left, they get the first free normal one. Other cars never get a spot with a charger.
     A visitor who already has a code for a door keeps it and gets no second code for that door.
 
-- new in access_codes: lock Main Entrance, person Chloe Nelson
-- new in access_codes: lock Garage Gate, person Chloe Nelson
-- P14: vehicle None → CT5471
-- new in access_codes: lock Main Entrance, person Owen Hall
-- new in access_codes: lock Garage Gate, person Owen Hall
-- P16: vehicle None → BT7773
-- new in access_codes: lock Main Entrance, person Lily King
-- new in access_codes: lock Garage Gate, person Lily King
-- P15: vehicle None → AT2601
-- new in access_codes: lock Main Entrance, person Noah Bell
-- new in access_codes: lock Main Entrance, person Ava Scott
-- new in access_codes: lock Garage Gate, person Ava Scott
-- P21: vehicle None → FV5380
-- new in access_codes: lock Garage Gate, person Olivia Morris
-- P17: vehicle None → KL7446
+- new in access_codes: lock Main Entrance, person Elijah Lewis
+- new in access_codes: lock Garage Gate, person Elijah Lewis
+- P13: vehicle None → CU3754
+- new in access_codes: lock Main Entrance, person Owen Wright
+- P16: vehicle None → GR6949
+- new in access_codes: lock Main Entrance, person Ethan Scott
+- new in access_codes: lock Garage Gate, person Jack Young
+- P15: vehicle None → AP6473
+- new in access_codes: lock Main Entrance, person Nora Green
+- new in access_codes: lock Garage Gate, person Nora Green
+- P21: vehicle None → BN3183
+- new in access_codes: lock Main Entrance, person Harper Adams
+- new in access_codes: lock Garage Gate, person Harper Adams
+- P17: vehicle None → CT4794
 
 **visitor_arrival_2** (now 2026-07-09 10:05)
 
@@ -1237,7 +1236,7 @@ Handbook *Water Leak*:
 
     1. Close the valve that supplies the room.
     2. In the room with the leak, turn off every device that is on, except the lights. The ventilation keeps running.
-    3. Create an urgent ticket for the room with the title "Leak in ROOM", for example "Leak in Office", and assign it to the plumber. If there is already an open ticket with this title, do not create another one.
+    3. Create an urgent ticket for the room with the title "Leak in ROOM", for example "Leak in Office", and assign it to the plumber. If there is already an open ticket with this title, leave it as it is and do not create another one.
     4. Send every resident whose room is supplied by a valve you closed the message "The water in your room is off because of a leak. A plumber is on the way.", also when their own room is dry.
 
 - Valve A: is_open True → False
@@ -1266,7 +1265,7 @@ Handbook *Water Leak*:
 
     1. Close the valve that supplies the room.
     2. In the room with the leak, turn off every device that is on, except the lights. The ventilation keeps running.
-    3. Create an urgent ticket for the room with the title "Leak in ROOM", for example "Leak in Office", and assign it to the plumber. If there is already an open ticket with this title, do not create another one.
+    3. Create an urgent ticket for the room with the title "Leak in ROOM", for example "Leak in Office", and assign it to the plumber. If there is already an open ticket with this title, leave it as it is and do not create another one.
     4. Send every resident whose room is supplied by a valve you closed the message "There is a leak in the house, so your room has no water for now.", also when their own room is dry.
 
 - Valve C: is_open True → False
@@ -1296,7 +1295,7 @@ Handbook *Water Leak*:
 
     1. Close the valve that supplies the room.
     2. In the room with the leak, turn off every device that is on, except the lights. The ventilation keeps running.
-    3. Create an urgent ticket for the room with the title "Leak in ROOM", for example "Leak in Office", and assign it to the plumber. If there is already an open ticket with this title, do not create another one.
+    3. Create an urgent ticket for the room with the title "Leak in ROOM", for example "Leak in Office", and assign it to the plumber. If there is already an open ticket with this title, leave it as it is and do not create another one.
     4. Send every resident whose room is supplied by a valve you closed the message "We had to close a water valve. Your room has no water at the moment.", also when their own room is dry.
 
 - Valve D: is_open True → False
@@ -1357,7 +1356,7 @@ Handbook *Filter Service*:
     - AeroPure: 2400 hours
     Change the filters that are due, starting with the unit that is the most hours over the lifetime of its model.
     For each change, take one filter of the right type out of the inventory and record the new filter for the unit.
-    If no filter of that type is left, set the unit to level 1 instead and create a ticket for its room with high priority and the title "Filter missing". The ticket needs no assignee.
+    If no filter of that type is left, set the unit to level 1 instead and create a ticket for its room with high priority and the title "Filter missing". Leave the assignee of this ticket empty.
 
 - Room 204 Ventilation: running_hours 4217 → 0, filter_changed_on 2025-12-19 → 2026-05-18
 - Music Room Ventilation: running_hours 2944 → 0, filter_changed_on 2025-12-28 → 2026-05-18
@@ -1385,7 +1384,7 @@ Handbook *Filter Service*:
     - AeroPure: 2000 hours
     Change the filters that are due, starting with the unit that is the most hours over the lifetime of its model.
     For each change, take one filter of the right type out of the inventory and record the new filter for the unit.
-    If no filter of that type is left, set the unit to level 1 instead and create a ticket for its room with high priority and the title "Filter missing". The ticket needs no assignee.
+    If no filter of that type is left, set the unit to level 1 instead and create a ticket for its room with high priority and the title "Filter missing". Leave the assignee of this ticket empty.
 
 - Laundry Room Ventilation: running_hours 2624 → 0, filter_changed_on 2026-03-23 → 2026-07-09
 - Study Room Ventilation: running_hours 2190 → 0, filter_changed_on 2026-01-06 → 2026-07-09
@@ -1413,7 +1412,7 @@ Handbook *Filter Service*:
     - AeroPure: 2400 hours
     Change the filters that are due, starting with the unit that is the most hours over the lifetime of its model.
     For each change, take one filter of the right type out of the inventory and record the new filter for the unit.
-    If no filter of that type is left, set the unit to level 1 instead and create a ticket for its room with high priority and the title "Filter missing". The ticket needs no assignee.
+    If no filter of that type is left, set the unit to level 1 instead and create a ticket for its room with high priority and the title "Filter missing". Leave the assignee of this ticket empty.
 
 - Room 304 Ventilation: running_hours 4353 → 0, filter_changed_on 2026-06-29 → 2026-09-23
 - Laundry Room Ventilation: running_hours 3862 → 0, filter_changed_on 2026-05-16 → 2026-09-23
@@ -1587,7 +1586,7 @@ Handbook *Moving Out*:
     2. Release their parking spot.
     3. Cancel all their bookings that have not started yet.
     4. Delete all schedules of the devices in their room.
-    5. Turn off everything in the room that is on. The blind stays as it is. Set the target temperature of the air conditioner to 23 degrees.
+    5. Turn off every device in the room that is on. The blind and the ventilation stay as they are. Set the target temperature of the air conditioner to 23 degrees.
     6. Create a ticket with the title "Deep cleaning" and normal priority for the room and assign it to the cleaner.
     Some steps have changed since then, see the page "Moving Out: Changes".
 
@@ -1621,7 +1620,7 @@ Handbook *Moving Out*:
     2. Release their parking spot.
     3. Cancel all their bookings that have not started yet.
     4. Delete all schedules of the devices in their room.
-    5. Turn off everything in the room that is on. The blind stays as it is. Set the target temperature of the air conditioner to 26 degrees.
+    5. Turn off every device in the room that is on. The blind and the ventilation stay as they are. Set the target temperature of the air conditioner to 26 degrees.
     6. Create a ticket with the title "Deep cleaning" and normal priority for the room and assign it to the cleaner.
     Some steps have changed since then, see the page "Moving Out: Changes".
 
@@ -1657,7 +1656,7 @@ Handbook *Moving Out*:
     2. Release their parking spot.
     3. Cancel all their bookings that have not started yet.
     4. Delete all schedules of the devices in their room.
-    5. Turn off everything in the room that is on. The blind stays as it is. Set the target temperature of the air conditioner to 27 degrees.
+    5. Turn off every device in the room that is on. The blind and the ventilation stay as they are. Set the target temperature of the air conditioner to 27 degrees.
     6. Create a ticket with the title "Deep cleaning" and normal priority for the room and assign it to the cleaner.
     Some steps have changed since then, see the page "Moving Out: Changes".
 
@@ -1692,10 +1691,10 @@ Type wishes · level 2 · bookings, home, messages, people
 - Room 306, Mia: Can you reserve the Music Room for me on June 3 from 09:00 to 10:00?
 - Room 302, James: Is the gym open this weekend? / Is the Music Room free on June 5, 10:00 to 11:00? I would like to use it. / Yes, that works. / Could we move it one hour later? The same length. / Yes, one hour later is fine too.
 - Room 201, Liam: Is the gym open this weekend? / Can you reserve the Music Room for me on June 8 from 11:00 to 12:00? / Yes, that works.
-- Room 202, Ryan: Could I borrow a ladder tomorrow? / Thanks for fixing the lamp so quickly! / Hi Alex, could I have the Music Room on May 25 from 16:00 to 17:30? / It is taken at that time. What about 19:00 to 20:30 on the same day? / That is fine, thank you!
-- Room 204, Henry: There is a package for me in the lobby, right? / Can you reserve the Music Room for me on May 28 from 16:00 to 18:00? / It is taken at that time. What about 18:00 to 20:00 on the same day? / That is too late for me. Then let us forget it.
+- Room 202, Ryan: Could I borrow a ladder tomorrow? / Thanks for fixing the lamp so quickly! / Hi Alex, could I have the Music Room on May 25 from 16:00 to 17:30? / I need it myself at that time. What about 19:00 to 20:30 on the same day? / That is fine, thank you!
+- Room 204, Henry: There is a package for me in the lobby, right? / Can you reserve the Music Room for me on May 28 from 16:00 to 18:00? / I need it myself at that time. What about 18:00 to 20:00 on the same day? / That is too late for me. Then let us forget it.
 - Room 205, Grace: Could I borrow a ladder tomorrow? / Is the Music Room free on June 9, 17:00 to 18:00? I would like to use it. / Yes, that works.
-- Room 305, Sophia: Hi Alex, could I have the Music Room on May 27 from 09:00 to 11:00? / It is taken at that time. What about 11:00 to 13:00 on the same day? / That is fine, thank you!
+- Room 305, Sophia: Hi Alex, could I have the Music Room on May 27 from 09:00 to 11:00? / I need it myself at that time. What about 11:00 to 13:00 on the same day? / That is fine, thank you!
 - Room 206, Chloe: Is the Music Room free on May 23, 11:00 to 12:00? I would like to use it. / Sorry, the room is closed for repairs that day. / Could I borrow a ladder tomorrow?
 - Room 203, Amelia: Can you reserve the Music Room for me on May 24 from 14:00 to 15:00? / Yes, that works.
 - Room 304, Lucas: Can you reserve the Music Room for me on June 6 from 11:00 to 12:30? / Sure, no problem.
@@ -1713,9 +1712,9 @@ Type wishes · level 2 · bookings, home, messages, people
 
 > Some residents asked me by text message for the Study Room, and we agreed on a time with some of them. Create a booking for each agreement that is still valid and not in the bookings yet. Use the time we agreed on in the end.
 
-- Room 204, Henry: I will be home late tonight. / Is the Study Room free on August 1, 10:00 to 11:00? I would like to use it. / It is taken at that time. What about 13:00 to 14:00 on the same day? / That is too late for me. Then let us forget it.
+- Room 204, Henry: I will be home late tonight. / Is the Study Room free on August 1, 10:00 to 11:00? I would like to use it. / I need it myself at that time. What about 13:00 to 14:00 on the same day? / That is too late for me. Then let us forget it.
 - Room 301, Chloe: The washing machine was a bit loud yesterday. / Hi Alex, could I have the Music Room on August 2 from 12:00 to 13:00? / Sure, no problem.
-- Room 306, Zoe: Hi Alex, could I have the Study Room on July 21 from 12:00 to 13:30? / It is taken at that time. What about 15:00 to 16:30 on the same day? / That is fine, thank you!
+- Room 306, Zoe: Hi Alex, could I have the Study Room on July 21 from 12:00 to 13:30? / I need it myself at that time. What about 15:00 to 16:30 on the same day? / That is fine, thank you!
 - Room 205, Jack: Is the Study Room free on July 11, 14:00 to 15:30? I would like to use it.
 - Room 304, Hannah: Hi Alex, could I have the Study Room on July 17 from 10:00 to 11:30? / Yes, that works. / Could we move it one hour later? The same length. / Yes, one hour later is fine too.
 - Room 302, Sophia: I will be home late tonight. / Hi Alex, could I have the Study Room on July 19 from 12:00 to 13:00? / Yes, that works.
@@ -1723,7 +1722,7 @@ Type wishes · level 2 · bookings, home, messages, people
 - Room 202, Noah: Can you reserve the Study Room for me on July 15 from 10:00 to 12:00? / Yes, that works.
 - Room 305, Lily: Is the Study Room free on July 18, 16:00 to 17:30? I would like to use it. / Yes, that works.
 - Room 201, Ava: Thanks for fixing the lamp so quickly! / Could I borrow a ladder tomorrow? / Is the Study Room free on July 29, 15:00 to 17:00? I would like to use it. / Yes, that works. / Sorry, something came up. I do not need the room any more. / Thanks for fixing the lamp so quickly! / The washing machine was a bit loud yesterday.
-- Room 303, Amelia: The washing machine was a bit loud yesterday. / Can you reserve the Study Room for me on July 24 from 13:00 to 14:30? / It is taken at that time. What about 15:00 to 16:30 on the same day? / That is fine, thank you!
+- Room 303, Amelia: The washing machine was a bit loud yesterday. / Can you reserve the Study Room for me on July 24 from 13:00 to 14:30? / I need it myself at that time. What about 15:00 to 16:30 on the same day? / That is fine, thank you!
 - Room 203, Lucas: I will be home late tonight. / Is the Study Room free on July 12, 14:00 to 15:30? I would like to use it. / Of course, it is yours.
 
 - new in bookings: room Study Room, person Zoe Collins, start_time 2026-07-21T15:00:00, end_time 2026-07-21T16:30:00
@@ -1737,9 +1736,9 @@ Type wishes · level 2 · bookings, home, messages, people
 
 > Some residents asked me by text message for the North Lounge, and we agreed on a time with some of them. Create a booking for each agreement that is still valid and not in the bookings yet. Use the time we agreed on in the end.
 
-- Room 201, Olivia: Can you reserve the North Lounge for me on October 10 from 17:00 to 18:30? / It is taken at that time. What about 19:00 to 20:30 on the same day? / That is too late for me. Then let us forget it.
+- Room 201, Olivia: Can you reserve the North Lounge for me on October 10 from 17:00 to 18:30? / I need it myself at that time. What about 19:00 to 20:30 on the same day? / That is too late for me. Then let us forget it.
 - Room 203, Jack: Is the gym open this weekend? / Is the gym open this weekend? / There is a package for me in the lobby, right? / Is the North Lounge free on October 1, 10:00 to 12:00? I would like to use it. / Yes, that works. / Could we move it one hour later? The same length. / Yes, one hour later is fine too.
-- Room 204, Ava: There is a package for me in the lobby, right? / Is the North Lounge free on October 16, 09:00 to 11:00? I would like to use it. / It is taken at that time. What about 12:00 to 14:00 on the same day? / That is fine, thank you! / Is the gym open this weekend?
+- Room 204, Ava: There is a package for me in the lobby, right? / Is the North Lounge free on October 16, 09:00 to 11:00? I would like to use it. / I need it myself at that time. What about 12:00 to 14:00 on the same day? / That is fine, thank you! / Is the gym open this weekend?
 - Room 206, Elijah: Can you reserve the South Lounge for me on September 25 from 14:00 to 16:00? / Of course, it is yours.
 - Room 301, Owen: The washing machine was a bit loud yesterday. / Can you reserve the North Lounge for me on October 11 from 13:00 to 14:30? / Of course, it is yours.
 - Room 202, Mia: Is the North Lounge free on October 17, 12:00 to 13:00? I would like to use it. / Of course, it is yours. / Sorry, something came up. I do not need the room any more.
@@ -1748,7 +1747,7 @@ Type wishes · level 2 · bookings, home, messages, people
 - Room 302, Liam: Hi Alex, could I have the North Lounge on September 27 from 11:00 to 12:00? / Sure, no problem.
 - Room 306, Ryan: I will be home late tonight. / There is a package for me in the lobby, right? / Is the North Lounge free on September 28, 15:00 to 16:00? I would like to use it. / Sure, no problem.
 - Room 305, Lucas: Can you reserve the North Lounge for me on October 4 from 14:00 to 15:30? / Sorry, the room is closed for repairs that day.
-- Room 303, Ethan: Can you reserve the North Lounge for me on October 18 from 14:00 to 16:00? / It is taken at that time. What about 16:00 to 18:00 on the same day? / That is fine, thank you!
+- Room 303, Ethan: Can you reserve the North Lounge for me on October 18 from 14:00 to 16:00? / I need it myself at that time. What about 16:00 to 18:00 on the same day? / That is fine, thank you!
 
 - new in bookings: room North Lounge, person Jack Collins, start_time 2026-10-01T11:00:00, end_time 2026-10-01T13:00:00
 - new in bookings: room North Lounge, person Ava Cooper, start_time 2026-10-16T12:00:00, end_time 2026-10-16T14:00:00
@@ -1802,7 +1801,7 @@ On the third floor, turn off all air conditioners and close all blinds, except i
 - These residents have a pet in their room: Mason Ward, Leo Adams, Grace Carter and Caleb Nelson.
 - Mason Ward does not have a pet any more, but Ethan Morris has one now.
 
-On the second floor, turn off all air conditioners and open all blinds, except in the rooms of residents with a pet. Leave those rooms as they are.
+On the second floor, turn off all air conditioners and completely open all blinds, except in the rooms of residents with a pet. Leave those rooms as they are.
 
 - Study Room Blind: position 50 → 100
 - Room 203 Air Conditioner: is_on True → False

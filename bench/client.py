@@ -2,6 +2,7 @@
 
 import http.client
 import json
+import os
 import time
 from urllib.parse import urlsplit
 
@@ -30,17 +31,47 @@ class CallError(RuntimeError):
     pass
 
 
+def connect(url, timeout):
+    kind = http.client.HTTPSConnection if url.scheme == "https" else http.client.HTTPConnection
+    return kind(url.hostname, url.port, timeout=timeout)
+
+
+def headers():
+    key = os.environ.get("OPENAI_API_KEY")
+    return {"Authorization": f"Bearer {key}"} if key else {}
+
+
 def models(base_url):
     url = urlsplit(base_url)
-    conn = http.client.HTTPConnection(url.hostname, url.port, timeout=10)
-    conn.request("GET", url.path.rstrip("/") + "/models")
-    return json.loads(conn.getresponse().read())
+    conn = connect(url, 10)
+    try:
+        conn.request("GET", url.path.rstrip("/") + "/models", headers=headers())
+        return json.loads(conn.getresponse().read())
+    finally:
+        conn.close()
+
+
+def check(base_url, model, wait=0):
+    """The model list of the server. Stops with a clear message when the server or the model is missing."""
+    until = time.monotonic() + wait
+    while True:
+        try:
+            found = models(base_url)
+            names = [m["id"] for m in found["data"]]
+            break
+        except (OSError, http.client.HTTPException, ValueError, KeyError, TypeError) as exc:
+            if time.monotonic() >= until:
+                raise SystemExit(f"No model list at {base_url}/models ({exc!r}). Is the server ready, and does the URL end in /v1?") from exc
+            time.sleep(1)
+    if model not in names:
+        raise SystemExit(f"The server at {base_url} has no model {model!r}, only {names}")
+    return found
 
 
 def chat(base_url, body, timeout=600, task=""):
     """task goes into a header that only the scripted server reads. Return (message, usage, timing). Times are seconds from the moment of sending."""
     url = urlsplit(base_url)
-    conn = http.client.HTTPConnection(url.hostname, url.port, timeout=timeout)
+    conn = connect(url, timeout)
     payload = json.dumps(
         {**body, "stream": True, "stream_options": {"include_usage": True}}
     ).encode()
@@ -53,7 +84,7 @@ def chat(base_url, body, timeout=600, task=""):
             "POST",
             url.path.rstrip("/") + "/chat/completions",
             payload,
-            {"Content-Type": "application/json", "X-Task": task},
+            {"Content-Type": "application/json", "X-Task": task, **headers()},
         )
         response = conn.getresponse()
         if response.status != 200:
@@ -94,8 +125,10 @@ def chat(base_url, body, timeout=600, task=""):
         raise CallError(repr(exc)[:500]) from exc
     finally:
         conn.close()
-    if not ended or first is None:
+    if not ended:
         raise CallError("The stream ended without a complete answer")
+    if first is None:  # the model said nothing, which is its own mistake and not an error of the server
+        first = last = time.monotonic()
     message = {"role": "assistant", "content": "".join(text)}
     if thought:
         message["reasoning_content"] = "".join(thought)

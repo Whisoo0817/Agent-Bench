@@ -18,7 +18,7 @@ Only the chosen tasks count, and the choice is stored in `score.json`. Options o
 
 ## Accuracy only
 
-`bench.live` takes the same options without the load measurement. `--agents` is the number of users.
+`bench.live` takes the same options without the load measurement. With `--rate` requests arrive at random times instead, at most `--agents` at once; the wait for a free agent is in `late`, not in `seconds`. `--agents` is the number of users.
 
 ```bash
 .venv/bin/python -m bench.live --url URL --model MODEL --server "baseline" --agents 4 --out runs/acc-1
@@ -49,7 +49,7 @@ Eight requests in one conversation and one building, 12 sessions, 96 requests. P
 
 ## Background load
 
-`--background 30` gives the GPU matrix multiplications that take 30% of the time on the free GPU. Next to a busy server the same work takes longer. `background_done` says how much of the planned work was done.
+`--background 30` gives the GPU matrix multiplications that take 30% of the time on the free GPU. Next to a busy server the same work takes longer. `background_done` says how much of the planned work was done. Work that is late is skipped, so a slow server gets a little less of it.
 
 ## The timeline figure
 
@@ -57,7 +57,7 @@ Eight requests in one conversation and one building, 12 sessions, 96 requests. P
 .venv/bin/python -m bench.timeline runs/a/u4-r1 "4 users" runs/b/u8-r1 "8 users" --out timeline.svg
 ```
 
-A client cannot tell waiting in the server's queue from prefill, so both appear as prefill. With `--log`, the request log of Ninfer, they are separate.
+A client cannot tell waiting in the server's queue from prefill, so both appear as prefill. With `--log`, the request log of Ninfer, they are separate. `--begin` and `--seconds` choose the part to show.
 
 ## Replay
 

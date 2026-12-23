@@ -70,12 +70,12 @@ def draw(panels, begin, seconds, path):
     for n, (ax, (title, part), count) in enumerate(zip(axes[:, 0], panels, users, strict=True)):
         for kind, style in look.items():
             for user in range(count):
-                bars = [(b - begin, s) for u, k, b, s in part if (u, k) == (user, kind) and s > 0 and b < begin + seconds and b + s > begin]
+                bars = [(b, s) for u, k, b, s in part if (u, k) == (user, kind) and s > 0 and b < begin + seconds and b + s > begin]
                 ax.broken_barh(bars, (user - 0.36, 0.72), linewidth=style.get("linewidth", 0), **{k: v for k, v in style.items() if k != "linewidth"})
         for user, kind, b, s in part:  # where one request ends and the next begins
             if kind == TOOL and begin < b + s < begin + seconds:
-                ax.plot([b + s - begin] * 2, [user - 0.46, user + 0.46], color=INK, linewidth=0.9, solid_capstyle="butt")
-        ax.set(xlim=(0, seconds), ylim=(count - 0.4, -0.6), yticks=range(count), yticklabels=[f"U{u + 1}" for u in range(count)])
+                ax.plot([b + s] * 2, [user - 0.46, user + 0.46], color=INK, linewidth=0.9, solid_capstyle="butt")
+        ax.set(xlim=(begin, begin + seconds), ylim=(count - 0.4, -0.6), yticks=range(count), yticklabels=[f"U{u + 1}" for u in range(count)])
         ax.tick_params(axis="y", length=0, labelsize=7.5)
         ax.tick_params(axis="x", length=2.5, labelsize=8, labelbottom=n == len(panels) - 1)
         ax.set_title(f"({chr(97 + n)}) {title}", loc="left", fontsize=9, pad=3)
@@ -98,14 +98,19 @@ def main(argv=None):
     p = argparse.ArgumentParser(prog="python -m bench.timeline", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("panels", nargs="+", metavar="RUN TITLE", help="folder with calls.jsonl, then the title of its panel")
     p.add_argument("--log", nargs="*", default=[], help="request logs of the server")
-    p.add_argument("--begin", type=float, default=20, help="first second to show")
-    p.add_argument("--seconds", type=float, default=40)
+    p.add_argument("--begin", type=float, help="first second to show (20, or 0 for short runs)")
+    p.add_argument("--seconds", type=float, help="length of the picture (40, or the shortest run)")
     p.add_argument("--out", default="timeline.svg", help=".svg, .pdf or .png")
     args = p.parse_args(argv)
     if len(args.panels) % 2:
         p.error("give a title after every run")
     queue = waits(args.log)
-    draw([(title, spans(run, queue)) for run, title in zip(args.panels[::2], args.panels[1::2], strict=True)], args.begin, args.seconds, args.out)
+    panels = [(title, spans(run, queue)) for run, title in zip(args.panels[::2], args.panels[1::2], strict=True)]
+    end = min(max(b + s for *_, b, s in part) for _, part in panels)
+    begin = args.begin if args.begin is not None else 20 if end > 60 else 0
+    if begin >= end:
+        p.error(f"the shortest run ends after {end:.0f} s")
+    draw(panels, begin, args.seconds or min(40, end - begin), args.out)
 
 
 if __name__ == "__main__":

@@ -38,7 +38,7 @@ class Mock:
             protocol_version = "HTTP/1.0"
 
             def do_GET(self):
-                self.reply(200, {"data": [{"id": "mock"}]})
+                self.reply(200, {"data": [{"id": k} for k in ("gold", "unfinished", "wrong_answer", "missing_write", "extra_write")]})
 
             def do_POST(self):
                 body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))

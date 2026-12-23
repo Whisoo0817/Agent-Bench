@@ -228,7 +228,7 @@ api.supervisor__complete_task({answer: best.name});"""
 
 @scenario(1, "devices energy", "question")
 class cooling_cost:
-    text = "How much did the electricity for all the {kind_name} on the {floor_name} floor cost last month? Apply the price that was valid on each day. Give the amount in dollars, rounded to 2 decimals."
+    text = "How much did the electricity for all the {kind_name} on the {floor_name} floor cost last month? Apply the price that was valid on each day. Give the total in dollars. Round only the total, to 2 decimals."
 
     def setup(db, v):
         floor, kind = [(3, "air_conditioner"), (2, "light"), (2, "air_conditioner")][v]

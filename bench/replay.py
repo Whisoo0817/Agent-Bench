@@ -146,7 +146,7 @@ def judge(rows, done, args, baseline=None):
 def parser():
     p = argparse.ArgumentParser(prog="python -m bench.replay", description=__doc__)
     p.add_argument("recording", help="folder written by bench.live")
-    p.add_argument("--url", default="http://127.0.0.1:8002/v1")
+    p.add_argument("--url", default="http://127.0.0.1:8000/v1")
     p.add_argument("--model", required=True)
     p.add_argument("--out", required=True)
     p.add_argument("--rates", type=float, nargs="+", help="task arrivals per second, one run each")

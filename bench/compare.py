@@ -12,8 +12,13 @@ def read(folders):
     """{task: (scenario, level, mean success over repeats)}"""
     seen = {}
     for folder in folders:
-        for line in (Path(folder) / "tasks.jsonl").read_text().splitlines():
+        path = Path(folder) / "tasks.jsonl"
+        if not path.exists():
+            raise SystemExit(f"{path} not found. Give single runs, for bench.qps e.g. {folder}/u4-r*")
+        for line in path.read_text().splitlines():
             r = json.loads(line)
+            if "error" in r:
+                raise SystemExit(f"{folder} had server errors ({r['id']}: {r['error'][:200]}). Such a run says nothing about accuracy")
             seen.setdefault(r["id"], []).append(r)
     counts = {len(v) for v in seen.values()}
     if counts != {len(folders)}:
@@ -90,6 +95,23 @@ def compare(base_runs, new_runs, keep=0.95):
     }
 
 
+AGENT = ("split", "thinking", "steps", "max_tokens", "result_chars", "error_streak", "turn_marker", "isolated")
+
+
+def same_agent(folders):
+    """Stop when the runs differ in more than the server."""
+    seen = {}
+    for folder in folders:
+        path = Path(folder) / "config.json"
+        if not path.exists():
+            raise SystemExit(f"{path} not found. Give single runs, for bench.qps e.g. {folder}/u4-r*")
+        config = json.loads(path.read_text())
+        for key in AGENT:
+            seen.setdefault(key, set()).add(json.dumps(config.get(key)))
+    if mixed := {k: sorted(v) for k, v in seen.items() if len(v) > 1}:
+        raise SystemExit(f"These options of the agent differ between the runs: {mixed}")
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="python -m bench.compare", description=__doc__)
     p.add_argument("--base", nargs="+", required=True, help="one or more repeated live runs")
@@ -97,6 +119,7 @@ def main(argv=None):
     p.add_argument("--keep", type=float, default=0.95, help="share of base accuracy to keep")
     p.add_argument("--replay", help="replay folder of the new configuration, for the final score")
     args = p.parse_args(argv)
+    same_agent([*args.base, *args.new])
     result = compare(args.base, args.new, args.keep)
     if args.replay:
         result["final"] = final(result, args)
