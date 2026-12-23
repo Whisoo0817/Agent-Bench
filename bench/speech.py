@@ -51,7 +51,7 @@ class Models:
         try:
             for kind in ("stt", "tts"):
                 got = docker(
-                    f"run -d --name joi-bench-{kind} --gpus '\"device={self.gpu}\"' -p 127.0.0.1::8000 "
+                    f"run -d --name agent-bench-{kind} --gpus '\"device={self.gpu}\"' -p 127.0.0.1::8000 "
                     f"-v {script}:/load.py:ro --entrypoint python3 {IMAGE} /load.py --size {self.size}"
                 )
                 if got.returncode:
@@ -64,14 +64,14 @@ class Models:
 
     def ready(self, kind):
         for _ in range(120):
-            log = docker(f"logs joi-bench-{kind}")
+            log = docker(f"logs agent-bench-{kind}")
             if '"ready"' in log.stdout:
-                return docker(f"port joi-bench-{kind} 8000").stdout.split()[0]
-            if docker(f"inspect -f '{{{{.State.Running}}}}' joi-bench-{kind}").stdout.strip() != "true":
+                return docker(f"port agent-bench-{kind} 8000").stdout.split()[0]
+            if docker(f"inspect -f '{{{{.State.Running}}}}' agent-bench-{kind}").stdout.strip() != "true":
                 break
             time.sleep(1)
         raise SystemExit(f"{kind} did not get ready: {log.stderr[-500:]}")
 
     def __exit__(self, *_):
         if self.size:
-            docker("rm -f joi-bench-stt joi-bench-tts")
+            docker("rm -f agent-bench-stt agent-bench-tts")

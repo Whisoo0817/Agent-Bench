@@ -21,7 +21,7 @@ from .docker import IMAGE, docker
 from .replay import quantile
 from .report import rows
 
-NAME = "joi-bench-load"
+NAME = "agent-bench-load"
 
 
 class Background:

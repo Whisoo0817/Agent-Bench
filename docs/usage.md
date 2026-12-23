@@ -14,7 +14,7 @@
 
 Options can be combined. Only the chosen tasks count. `score.json` in the folder of a run has the choice and the accuracy of every type and level. Options of the agent: `--steps` (JS calls per request), `--error-streak`, `--result-chars` (longest tool result, sets how fast the context grows), `--max-tokens`, `--no-thinking`.
 
-The turn number stands in the user message. `--turn-marker system` puts it into the system prompt, as JOI Agent did before. That changes the start of the prompt with every new request of a conversation, so the server cannot reuse its prefix cache. For single requests it makes no difference to the cache.
+The turn number stands in the user message. `--turn-marker system` puts it into the system prompt, as the agent did at first. That changes the start of the prompt with every new request of a conversation, so the server cannot reuse its prefix cache. For single requests it makes no difference to the cache.
 
 ## Accuracy only
 

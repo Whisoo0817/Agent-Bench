@@ -1,4 +1,4 @@
-# JOI Agent Bench
+# Agent Bench
 
 A benchmark for serving LLM agents. It answers two questions about a serving setup in one run:
 
@@ -38,7 +38,7 @@ The level is the number of different functions a correct solution needs: up to 4
 You need Linux, Python 3.11 and [uv](https://docs.astral.sh/uv/) (or pip). A GPU is only needed for the model server.
 
 ```bash
-git clone https://github.com/Whisoo0817/joi-agent-bench && cd joi-agent-bench
+git clone https://github.com/Whisoo0817/Agent-Bench && cd Agent-Bench
 uv venv --python 3.11 .venv && uv pip install --python .venv/bin/python -r requirements.txt
 .venv/bin/python -m bench.catalog                # writes the function documentation the agent reads
 ```
@@ -163,7 +163,7 @@ More numbers, the exact server settings and an experiment with reduced attention
 | Path | Content |
 |---|---|
 | `iot/` | the building, its functions, the tasks, their solutions and the grading |
-| `engine/` | [JOI Agent](https://github.com/Whisoo0817/JOI_Agent), the agent under test: one `js` tool in a sandbox |
+| `engine/` | the agent under test: one `js` tool in a sandbox ([source](engine/README.md)) |
 | `bench/` | running, load, measuring, comparing, drawing |
 | `checks/` | self-checks that need no model |
 | `docs/` | [usage](docs/usage.md), [results](docs/results.md) |
